@@ -1,0 +1,13 @@
+Name;	Type;	Description
+name;    string;  Filter by matches or partial matches to the name of any creator.
+biography;   string;	Filter by a keyword in creator biography.
+nationality; string;	Filter by a keyword in creator nationality e.g. 'French'.
+birth_year;  integer;	Filter by exact match on creator's birth year.
+birth_year_after;	integer; Filter by creators born after a certain year.
+birth_year_before;	integer; Filter by creators born before a certain year.
+death_year;	integer;	Filter by exact match on creator's death year.
+death_year_after;	integer;	Filter by creators who have died after a certain year.
+death_year_before;	integer;	Filter by creators who have died before a certain year.
+indent;	integer;	Number of spaces to indent JSON content if "pretty" formatting is desired.
+skip;	integer;	Offset index for results. Use with limit to paginate results. (eg: skip=1000,limit=1000 would be page 2...)
+limit;	integer;	Limit for number of results. If no limit provided, API will return the maximum (100) number of records.
