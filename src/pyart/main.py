@@ -1,48 +1,43 @@
-import json
-import requests
 from os import system, name
-
-MODES = ("artworks", "creators")
+from pyart.utils.misc import get_mode, greet
+from pyart.core import get_data, get_imgs, show_results
+import time
+from rich.console import Console
+from questionary import select
 
 
 def main():
+    console = Console()
     system("cls" if name == "nt" else "clear")
 
+    greet()
     mode = get_mode()
+    # options = get_options()
+    # print(options)
+
+    # artworks_options_map = {
+    #     "highlights": {"highlight": "1"},
+    #     "recent": {"recently_acquired": ""},
+    #     "current": {"currently_on_view": ""},
+    # }
+
+    # creators_options_map = {
+    #     "name": {"name": ""},
+    #     "biography": {"": ""},
+    #     "nationality": {"": ""},
+    #     "accession": {"": ""},
+    # }
+
 
     url = f"https://openaccess-api.clevelandart.org/api/{mode}/"
-    print(url)
+    params = {"q": "Adoration", "skip": 0, "limit": 5, "has_image": 1, "cc0": ""}
 
-    params = {"q": "", "skip": 0, "limit": 1, "has_image": 0}
-    result = get_data(url=url, params=params)
-    show_results(result, mode)
+    with console.status("Downloading data...", spinner="dots") as status:
+        get_data(url=url, params=params)
+        status.update("Getting images..")
+        get_imgs(mode)
 
-
-def get_mode() -> str:
-    while True:
-        mode_id = str(input("Choose mode: 1 - artworks | 2 - creators\n> "))
-        if mode_id in ["1", "2"]:
-            mode = MODES[int(mode_id) - 1]
-            return mode
-        print("type 1 or 2...\n")
-
-
-def get_data(url: str, params: dict) -> None:
-    r = requests.get(url, params)
-    return r.json()
-
-
-def show_results(results:dict, mode: str) -> None:
-    for result in results["data"]:
-        if mode == "artworks":
-            tombstone = result["tombstone"]
-            image = result["images"]["web"]["url"]
-
-            print(f"{tombstone}\n{image}\n---")
-        
-        elif mode == "creators":
-            for x in result:
-                print(x)
+    show_results(mode)
 
 
 if __name__ == "__main__":
@@ -50,5 +45,3 @@ if __name__ == "__main__":
         main()
     except KeyboardInterrupt:
         pass
-
-
