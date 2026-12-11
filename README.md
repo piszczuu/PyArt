@@ -1,3 +1,3 @@
 # PyArt
 
-Your small terminal museum
+Your pocket terminal museum

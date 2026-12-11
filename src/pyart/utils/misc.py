@@ -1,69 +1,100 @@
 from questionary import Choice, select, text
-import questionary
+from sys import exit
 
-MODES = ("artworks", "creators")
-# def get_mode():
-#     answer = select(
-#         "What do you want to see?",
-#         choices=[
-#             Choice(title="Artworks", value="artworks"),
-#             Choice(title="Creators", value="creators"),
-#         ],
-#     ).ask()
 
-def get_mode() -> str:
-    while True:
-        mode_id = str(input("Choose mode: 1 - artworks | 2 - creators\n> "))
-        if mode_id in ["1", "2"]:
-            mode = MODES[int(mode_id) - 1]
-            print()
-            return mode
-        print("type 1 or 2...\n")
+def get_mode():
+    try:
+        answer = select(
+            "What do you want to see?",
+            choices=[
+                Choice(title="Artworks", value="artworks"),
+                Choice(title="Creators", value="creators"),
+            ],
+        ).unsafe_ask()
+        return answer
+
+    except KeyboardInterrupt:
+        exit("Bye")
+
+
+def get_amount():
+    try:
+        while True:
+            answer = text("How many results?").unsafe_ask()
+
+            if type(answer) == str:
+                try:
+                    answer = int(answer)
+                    return answer
+                except ValueError:
+                    print("It must be an integer...")
+
+    except KeyboardInterrupt:
+        exit("Bye")
+
 
 def get_options(mode: str) -> dict:
     if mode == "artworks":
-        answer_a1 = select(
-            "Which art do you want?",
-            choices=[
-                Choice(title="Art highlights", value="highlights"),
-                Choice(title="Recently acquired art", value="recent"),
-                Choice(title="Currently on view art", value="current"),
-                Choice(title="Specific accession number", value="accession"),
-            ],
-        ).ask()
+        try:
+            answer_a = select(
+                "Which art do you want?",
+                choices=[
+                    Choice(title="Art highlights", value="highlight"),
+                    Choice(title="Recently acquired art", value="recent"),
+                    Choice(title="Currently on view art", value="current"),
+                    Choice(title="With specific keyword", value="keyword"),
+                    Choice(title="With specific ID", value="artwork_id"),
+                ],
+            ).unsafe_ask()
 
-        if answer_a1 == "accession":
-            acc_number = text("Enter the accession number:").ask()
-            return answer_a1, acc_number
+        except KeyboardInterrupt as e:
+            exit("Bye")
 
-        return answer_a1, None
+        if answer_a in ["keyword", "artwork_id"]:
+            prompts = {
+                "artwork_id": "Enter the artwork's ID:",
+                "keyword": "Enter the keyword:",
+            }
+
+            try:
+                search_value = text(prompts[answer_a]).unsafe_ask()
+                return answer_a, search_value
+            except KeyboardInterrupt as e:
+                exit("Bye")
+
+        else:
+            return answer_a, None
 
     elif mode == "creators":
-        answer_c1 = select(
-            "How do you want to find artist/s?",
-            choices=[
-                Choice(title="By name", value="name"),
-                Choice(title="By keyword in biography", value="biography"),
-                Choice(title="By keyword in nationality", value="nationality"),
-                Choice(title="By accession number", value="nationality"),
-            ],
-        ).ask()
+        try:
+            answer_c = select(
+                "How do you want to find artist/s?",
+                choices=[
+                    Choice(title="By name", value="name"),
+                    Choice(title="By keyword in biography", value="biography"),
+                    Choice(title="By keyword in nationality", value="nationality"),
+                    Choice(title="By creator ID", value="creator_id"),
+                ],
+            ).unsafe_ask()
 
-        if not search_type:
-            return None, None
+        except KeyboardInterrupt as e:
+            exit("Bye")
 
         prompts = {
             "name": "Enter the artist's name:",
             "biography": "Enter a keyword from the biography:",
             "nationality": "Enter a nationality keyword:",
-            "accession_number": "Enter the accession number:",
+            "creator_id": "Enter creator's ID:",
         }
 
-        search_value = questionary.text(prompts[search_type]).ask()
-        return search_type, search_value
+        try:
+            search_value = text(prompts[answer_c]).unsafe_ask()
+            return answer_c, search_value
+        except KeyboardInterrupt as e:
+            exit("Bye")
 
     else:
-        return None
+        return None, None
 
 
 def greet():
@@ -74,7 +105,7 @@ def greet():
     print(
         Panel(
             ascii,
-            title=" Welcome to: ",
+            title=" Welcome to ",
             subtitle="[dim] I hope you will like it! [/dim]",
             title_align="left",
             subtitle_align="right",
@@ -83,10 +114,19 @@ def greet():
     )
 
 
-ascii = """
+ascii = r"""
        ___       ___       __ 
       / _ \__ __/ _ | ____/ /_
      / ___/ // / __ |/ __/ __/
     /_/   \_, /_/ |_/_/  \__/ 
          /___/                
 """
+
+
+def clean_html(html):
+    from bs4 import BeautifulSoup
+
+    if html is None:
+        return
+
+    return BeautifulSoup(html, "html.parser").get_text(" ", strip=True)

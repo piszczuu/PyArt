@@ -1,5 +1,6 @@
 from os import system, name
-from pyart.utils.misc import get_mode, greet
+from sys import exit
+from pyart.utils.misc import get_mode, greet, get_options, get_amount
 from pyart.core import get_data, get_imgs, show_results
 import time
 from rich.console import Console
@@ -12,31 +13,54 @@ def main():
 
     greet()
     mode = get_mode()
-    # options = get_options()
-    # print(options)
+    option, search_value = get_options(mode)
 
-    # artworks_options_map = {
-    #     "highlights": {"highlight": "1"},
-    #     "recent": {"recently_acquired": ""},
-    #     "current": {"currently_on_view": ""},
-    # }
+    match option:
+        case "highlight":
+            options_param = {"highlight": "1"}
+        case "recent":
+            options_param = {"recently_acquired": ""}
+        case "current":
+            options_param = {"currently_on_view": ""}
+        case "artwork_id":
+            options_param = {"artwork_id": search_value}
+        case "name":
+            options_param = {"name": search_value}
+        case "biography":
+            options_param = {"biography": search_value}
+        case "nationality":
+            options_param = {"nationality": search_value}
+        case "creator_id":
+            options_param = {"creator_id": search_value}
+        case "keyword":
+            options_param = {"q": search_value}
+        case _:
+            options_param = {}
 
-    # creators_options_map = {
-    #     "name": {"name": ""},
-    #     "biography": {"": ""},
-    #     "nationality": {"": ""},
-    #     "accession": {"": ""},
-    # }
+    key,value = next(iter(options_param.items()))
+   
+    if key in ["artwork_id", "creator_id"]:
+        url = f"https://openaccess-api.clevelandart.org/api/{mode}/{value}/"
+    else:
+        url = f"https://openaccess-api.clevelandart.org/api/{mode}/"
 
+    amount  = get_amount()
 
-    url = f"https://openaccess-api.clevelandart.org/api/{mode}/"
-    params = {"q": "Adoration", "skip": 0, "limit": 5, "has_image": 1, "cc0": ""}
+    base_params = {"limit": amount, "has_image": 1, "cc0": ""}
+    artworks_fields_params = {
+        "fields": "id,tombstone,images,creators",
+    }
 
-    with console.status("Downloading data...", spinner="dots") as status:
-        get_data(url=url, params=params)
-        status.update("Getting images..")
-        get_imgs(mode)
+    if mode == "artworks":
+        base_params.update(artworks_fields_params)
 
+    base_params.update(options_param)
+
+    # print(f"DEBUG {base_params}")
+
+    
+    get_data(url=url, params=base_params)
+    get_imgs(mode)
     show_results(mode)
 
 

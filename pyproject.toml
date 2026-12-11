@@ -1,13 +1,14 @@
 [project]
 name = "PyArt"
 version = "0.1.0"
-description = "Your small terminal museum"
+description = "Your pocket terminal museum"
 readme = "README.md"
 authors = [
     { name = "Paweł Piszczek", email = "" }
 ]
 requires-python = ">=3.12"
 dependencies = [
+    "beautifulsoup4>=4.15.0",
     "chafa-py>=1.2.0",
     "pillow>=13.0.0",
     "questionary>=2.1.1",
