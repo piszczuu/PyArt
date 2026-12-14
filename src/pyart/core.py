@@ -1,6 +1,5 @@
 import json
 import requests
-from time import sleep
 from rich.console import Console
 from rich.table import Table
 from rich.padding import Padding
@@ -15,8 +14,10 @@ console = Console()
 def get_data(url: str, params: dict) -> None:
     with console.status("Downloading data...", spinner="dots") as status:
         response = requests.get(url, params)
-        # print(f"DEBUG: {response.url}")
         response = response.json()
+
+        if "data" not in response:
+            exit("Didn't find any results")
 
     with open(DATA_FILE, "w") as file:
         json.dump(response, file, indent=4)
@@ -36,14 +37,12 @@ def get_imgs(mode: str) -> None:
                         id = str(result["id"])
                         image = result["images"]["web"]["url"]
 
-                        img = requests.get(image,timeout=15)
+                        img = requests.get(image, timeout=15)
                         with open(f"{IMG_DIR / id}.png", "wb") as f:
                             f.write(img.content)
 
                         f.close()
                     img_id = img_id + 1
-                    from time import sleep
-                    sleep(0.25)
 
             elif type(results["data"]) == dict:
                 result = results["data"]
@@ -68,7 +67,7 @@ def show_results(mode: str) -> None:
 
         if type(results["data"]) == list:
             if len(results["data"]) == 0:
-                exit("Zero results found")
+                exit("Didn't find any results")
 
             for result in results["data"]:
                 if mode == "artworks":
@@ -79,7 +78,7 @@ def show_results(mode: str) -> None:
                     console.rule(style="white")
                     console.print(
                         Padding(f"{tombstone} [dim](id: {creator_id})[/]", (1, 2, 1, 2))
-                    )  # top right bottom left
+                    )
 
                     id = result["id"]
                     if type(id) == int:
@@ -87,10 +86,7 @@ def show_results(mode: str) -> None:
 
                     print_img(f"{IMG_DIR / id}.png")
 
-                    console.print(
-                        Padding(f"Source: {img_url}", (1, 2, 1, 2))
-                    )  # top right bottom left
-
+                    console.print(Padding(f"Source: {img_url}", (1, 2, 1, 2)))
                 elif mode == "creators":
                     name = result["name"]
                     nationality = result["nationality"]
@@ -112,9 +108,7 @@ def show_results(mode: str) -> None:
 
                     if biography:
                         console.print(Padding(f"[bold]\nBiography:[/]", (0, 1, 0, 1)))
-                        console.print(
-                            Padding(f"{biography}", (0, 2, 0, 2))
-                        )  # top right bottom left
+                        console.print(Padding(f"{biography}", (0, 2, 0, 2)))
 
                     if artworks:
                         console.print(Padding(f"[bold]\nArt:[/]", (0, 1, 0, 1)))
@@ -138,7 +132,7 @@ def show_results(mode: str) -> None:
                 console.rule(style="white")
                 console.print(
                     Padding(f"{tombstone} [dim](id: {creator_id})[/]", (1, 2, 1, 2))
-                )  # top right bottom left
+                )
 
                 id = result["id"]
                 if type(id) == int:
@@ -146,9 +140,7 @@ def show_results(mode: str) -> None:
 
                 print_img(f"{IMG_DIR / id}.png")
 
-                console.print(
-                    Padding(f"Source: {img_url}", (1, 2, 1, 2))
-                )  # top right bottom left
+                console.print(Padding(f"Source: {img_url}", (1, 2, 1, 2)))
 
             elif mode == "creators":
                 name = result["name"]

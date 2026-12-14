@@ -1,6 +1,7 @@
 from os import system, name
 from sys import exit
-from pyart.utils.misc import get_mode, greet, get_options, get_amount
+from pyart.utils.get_stuff import get_mode, get_options, get_amount
+from pyart.utils.misc import greet
 from pyart.core import get_data, get_imgs, show_results
 import time
 from rich.console import Console
@@ -55,9 +56,6 @@ def main():
         base_params.update(artworks_fields_params)
 
     base_params.update(options_param)
-
-    # print(f"DEBUG {base_params}")
-
     
     get_data(url=url, params=base_params)
     get_imgs(mode)
