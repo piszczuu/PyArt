@@ -1,19 +1,96 @@
+import os
+
+os.environ["PATH"] = (
+    os.path.join(os.path.dirname(os.path.abspath(__file__)), "dlls")
+    + os.pathsep
+    + os.environ["PATH"]
+)
+
 import json
 import requests
+
+from os import system, name
+from sys import exit
+
 from rich.console import Console
 from rich.table import Table
 from rich.padding import Padding
-from pyart.utils.paths import DATA_DIR, IMG_DIR
-from pyart.utils.misc import clean_html
+
+from utils.paths import DATA_DIR, IMG_DIR
+from utils.misc import clean_html
+from utils.get_stuff import get_mode, get_options, get_amount
+from utils.misc import greet
 
 DATA_FILE = DATA_DIR / "data.json"
 
 console = Console()
 
 
+def main():
+    system("cls" if name == "nt" else "clear")
+
+    greet()
+    mode = get_mode()
+    option, search_value = get_options(mode)
+
+    match option:
+        case "highlight":
+            options_param = {"highlight": "1"}
+        case "recent":
+            options_param = {"recently_acquired": ""}
+        case "current":
+            options_param = {"currently_on_view": ""}
+        case "artwork_id":
+            options_param = {"artwork_id": search_value}
+        case "name":
+            options_param = {"name": search_value}
+        case "biography":
+            options_param = {"biography": search_value}
+        case "nationality":
+            options_param = {"nationality": search_value}
+        case "creator_id":
+            options_param = {"creator_id": search_value}
+        case "keyword":
+            options_param = {"q": search_value}
+        case _:
+            options_param = {}
+
+    key, value = next(iter(options_param.items()))
+
+    if key in ["artwork_id", "creator_id"]:
+        url = f"https://openaccess-api.clevelandart.org/api/{mode}/{value}/"
+    else:
+        url = f"https://openaccess-api.clevelandart.org/api/{mode}/"
+
+    amount = get_amount()
+
+    base_params = {"limit": amount, "has_image": 1, "cc0": ""}
+    artworks_fields_params = {
+        "fields": "id,tombstone,images,creators",
+    }
+
+    if mode == "artworks":
+        base_params.update(artworks_fields_params)
+
+    base_params.update(options_param)
+
+    get_data(url=url, params=base_params)  # additional function 1
+    get_imgs(mode)  # additional function 2
+    show_results(mode)  # additional function 3
+
+
+################################################################################
+
+
 def get_data(url: str, params: dict) -> None:
     with console.status("Downloading data...", spinner="dots") as status:
-        response = requests.get(url, params)
+        try:
+            response = requests.get(url, params=params, timeout=60)
+            response.raise_for_status()
+        except requests.exceptions.RequestException:
+            print("Couldn't connect to the Cleveland Museum API.")
+            exit(1)
+
         response = response.json()
 
         if "data" not in response:
@@ -34,31 +111,49 @@ def get_imgs(mode: str) -> None:
                 for result in results["data"]:
                     status.update(f"Getting images... {img_id}/{len(results["data"])}")
                     if mode == "artworks":
-                        id = str(result["id"])
-                        image = result["images"]["web"]["url"]
+                        result_id = str(result["id"])
 
-                        img = requests.get(image, timeout=15)
-                        with open(f"{IMG_DIR / id}.png", "wb") as f:
+                        try:
+                            image = result["images"]["web"]["url"]
+                        except Exception:
+                            print("Didn't find the image")
+                            continue
+
+                        try:
+                            img = requests.get(image, timeout=60)
+                            img.raise_for_status()
+                        except requests.exceptions.RequestException:
+                            print("Couldn't connect to the Cleveland Museum API.")
+                            exit(1)
+
+                        with open(f"{IMG_DIR / result_id}.png", "wb") as f:
                             f.write(img.content)
 
-                        f.close()
                     img_id = img_id + 1
 
             elif type(results["data"]) == dict:
                 result = results["data"]
                 if mode == "artworks":
-                    id = result["id"]
+                    result_id = result["id"]
 
-                    if type(id) == int:
-                        id = str(id)
+                    if type(result_id) == int:
+                        result_id = str(result_id)
 
-                    image = result["images"]["web"]["url"]
+                    try:
+                        image = result["images"]["web"]["url"]
+                    except Exception:
+                        print("Didn't found the image")
+                        return
 
-                    img = requests.get(image, timeout=15)
-                    with open(f"{IMG_DIR / id}.png", "wb") as f:
+                    try:
+                        img = requests.get(image, timeout=60)
+                        img.raise_for_status()
+                    except requests.exceptions.RequestException:
+                        print("Couldn't connect to the Cleveland Museum API.")
+                        exit(1)
+
+                    with open(f"{IMG_DIR / result_id}.png", "wb") as f:
                         f.write(img.content)
-
-                    f.close()
 
 
 def show_results(mode: str) -> None:
@@ -73,18 +168,23 @@ def show_results(mode: str) -> None:
                 if mode == "artworks":
                     tombstone = result["tombstone"]
                     img_url = result["images"]["web"]["url"]
-                    creator_id = next(iter(result["creators"]))["id"]
+
+                    try:
+                        creator_id = next(iter(result["creators"]))["id"]
+                    except Exception:
+                        print("Didn't find the creator")
+                        continue
 
                     console.rule(style="white")
                     console.print(
                         Padding(f"{tombstone} [dim](id: {creator_id})[/]", (1, 2, 1, 2))
                     )
 
-                    id = result["id"]
-                    if type(id) == int:
-                        id = str(id)
+                    result_id = result["id"]
+                    if type(result_id) == int:
+                        result_id = str(result_id)
 
-                    print_img(f"{IMG_DIR / id}.png")
+                    print_img(f"{IMG_DIR / result_id}.png")
 
                     console.print(Padding(f"Source: {img_url}", (1, 2, 1, 2)))
                 elif mode == "creators":
@@ -134,11 +234,11 @@ def show_results(mode: str) -> None:
                     Padding(f"{tombstone} [dim](id: {creator_id})[/]", (1, 2, 1, 2))
                 )
 
-                id = result["id"]
-                if type(id) == int:
-                    id = str(id)
+                result_id = result["id"]
+                if type(result_id) == int:
+                    result_id = str(result_id)
 
-                print_img(f"{IMG_DIR / id}.png")
+                print_img(f"{IMG_DIR / result_id}.png")
 
                 console.print(Padding(f"Source: {img_url}", (1, 2, 1, 2)))
 
@@ -209,3 +309,13 @@ def print_img(img_path):
 
     output = canvas.print().decode()
     print(output)
+
+
+################################################################################
+
+
+if __name__ == "__main__":
+    try:
+        main()
+    except KeyboardInterrupt:
+        pass
