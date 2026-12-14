@@ -1,11 +1,3 @@
-import os
-
-os.environ["PATH"] = (
-    os.path.join(os.path.dirname(os.path.abspath(__file__)), "dlls")
-    + os.pathsep
-    + os.environ["PATH"]
-)
-
 import json
 import requests
 
@@ -62,7 +54,10 @@ def main():
     else:
         url = f"https://openaccess-api.clevelandart.org/api/{mode}/"
 
-    amount = get_amount()
+    if options_param == "creator_id" or options_param == "artwork_id":
+        pass
+    else:
+        amount = get_amount()
 
     base_params = {"limit": amount, "has_image": 1, "cc0": ""}
     artworks_fields_params = {
@@ -169,11 +164,7 @@ def show_results(mode: str) -> None:
                     tombstone = result["tombstone"]
                     img_url = result["images"]["web"]["url"]
 
-                    try:
-                        creator_id = next(iter(result["creators"]))["id"]
-                    except Exception:
-                        print("Didn't find the creator")
-                        continue
+                    creator_id = next(iter(result["creators"]))["id"]
 
                     console.rule(style="white")
                     console.print(
@@ -278,8 +269,7 @@ def show_results(mode: str) -> None:
 
 
 def print_img(img_path):
-    from chafa import CanvasConfig, Canvas
-    from chafa.loader import Loader
+    import inkaterm
     from os import get_terminal_size
     from PIL import Image
 
@@ -287,8 +277,6 @@ def print_img(img_path):
         width, height = image.size
 
     columns, lines = get_terminal_size()
-
-    config = CanvasConfig()
 
     character_ratio = 2
     desired_height = int(lines * 0.75)
@@ -298,17 +286,14 @@ def print_img(img_path):
     max_possible_width = columns
     height_from_width = int(max_possible_width / (ratio * character_ratio))
 
-    config.height = min(desired_height, height_from_width)
-    config.width = int(config.height * ratio * character_ratio)
+    target_height = min(desired_height, height_from_width)
+    target_width = int(target_height * ratio)
+    target_width = min(target_width, columns)
 
-    canvas = Canvas(config)
-    image = Loader(img_path)
-    canvas.draw_all_pixels(
-        image.pixel_type, image.get_pixels(), image.width, image.height, image.rowstride
-    )
-
-    output = canvas.print().decode()
-    print(output)
+    ink = inkaterm.Ink()
+    img = ink.image(img_path)
+    img.resize(target_width, target_height)
+    print(img)
 
 
 ################################################################################
