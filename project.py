@@ -54,12 +54,12 @@ def main():
     else:
         url = f"https://openaccess-api.clevelandart.org/api/{mode}/"
 
-    if options_param == "creator_id" or options_param == "artwork_id":
-        pass
-    else:
+    if "creator_id" not in options_param and "artwork_id" not in options_param:
         amount = get_amount()
+        base_params = {"limit": amount, "has_image": 1, "cc0": ""}
+    else:
+        base_params = {"limit": 1, "has_image": 1, "cc0": ""}
 
-    base_params = {"limit": amount, "has_image": 1, "cc0": ""}
     artworks_fields_params = {
         "fields": "id,tombstone,images,creators",
     }
@@ -164,12 +164,20 @@ def show_results(mode: str) -> None:
                     tombstone = result["tombstone"]
                     img_url = result["images"]["web"]["url"]
 
-                    creator_id = next(iter(result["creators"]))["id"]
+                    try:
+                        creator_id = next(iter(result["creators"]))["id"]
+                    except StopIteration:
+                        creator_id = None
 
                     console.rule(style="white")
-                    console.print(
-                        Padding(f"{tombstone} [dim](id: {creator_id})[/]", (1, 2, 1, 2))
-                    )
+                    if creator_id is not None:
+                        console.print(
+                            Padding(f"{tombstone} [dim](id: {creator_id})[/]", (1, 2, 1, 2))
+                        )
+                    else:
+                        console.print(
+                            Padding(f"{tombstone}", (1, 2, 1, 2))
+                        )
 
                     result_id = result["id"]
                     if type(result_id) == int:
@@ -218,12 +226,21 @@ def show_results(mode: str) -> None:
             if mode == "artworks":
                 tombstone = result["tombstone"]
                 img_url = result["images"]["web"]["url"]
-                creator_id = next(iter(result["creators"]))["id"]
+                try:
+                    creator_id = next(iter(result["creators"]))["id"]
+                except StopIteration:
+                    creator_id = None
 
                 console.rule(style="white")
-                console.print(
-                    Padding(f"{tombstone} [dim](id: {creator_id})[/]", (1, 2, 1, 2))
-                )
+                
+                if creator_id is not None:
+                    console.print(
+                        Padding(f"{tombstone} [dim](id: {creator_id})[/]", (1, 2, 1, 2))
+                    )
+                else:
+                    console.print(
+                        Padding(f"{tombstone}", (1, 2, 1, 2))
+                    )
 
                 result_id = result["id"]
                 if type(result_id) == int:

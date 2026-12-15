@@ -30,4 +30,11 @@ def clean_html(html):
     if html is None:
         return
 
-    return BeautifulSoup(html, "html.parser").get_text(" ", strip=True)
+    soup = BeautifulSoup(html, "html.parser")
+
+    for br in soup.find_all("br"):
+        br.replace_with("\n")
+
+    text = soup.get_text("\n", strip=True)
+    lines = [" ".join(line.split()) for line in text.splitlines()]
+    return "\n\n".join(line for line in lines if line)
